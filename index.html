@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Envío Claro · prototipo</title>
+<style>
+:root{--t:#0f172a;--m:#526077;--l:#e2e8f0;--p:#0f766e;--pb:#f0fdfa;--w:#b45309}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,"Segoe UI",sans-serif;color:var(--t);background:#f8fafc}
+header{background:#042f2e;color:#fff;padding:28px 20px}
+header div,main{max-width:860px;margin:0 auto}
+header h1{margin:0;font-size:28px;letter-spacing:-.02em}header p{margin:4px 0 0;color:#99f6e4}
+main{padding:16px 20px 48px}
+section{background:#fff;border:1px solid var(--l);border-radius:14px;padding:20px;margin:16px 0}
+h2{margin:0 0 4px;font-size:18px}h2 span{display:inline-block;width:26px;height:26px;border-radius:50%;background:var(--p);color:#fff;text-align:center;font-size:14px;line-height:26px;margin-right:8px}
+.nota{color:var(--m);font-size:14px;margin:4px 0 12px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:14px;font-weight:600}
+input,select,textarea{width:100%;margin-top:4px;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-weight:400;background:#fff;color:var(--t)}
+.check{display:flex;gap:10px;align-items:center;font-weight:400;padding:7px 0;border-bottom:1px solid var(--l);font-size:15px}.check input{width:auto;margin:0}
+button{padding:9px 16px;border:0;border-radius:8px;background:var(--p);color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;margin:12px 8px 0 0}
+button.s{background:#e2e8f0;color:var(--t)}
+:focus-visible{outline:3px solid #2dd4bf;outline-offset:2px}
+[hidden]{display:none}
+.barra{height:8px;background:var(--l);border-radius:8px;overflow:hidden;margin:8px 0}.barra i{display:block;height:100%;background:var(--p)}
+.banco{border:1px solid var(--l);border-radius:10px;padding:12px;margin:10px 0}.grande{font-size:22px;font-weight:700;margin:4px 0}
+.tabla{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--l)}tr.mejor{background:var(--pb)}
+ul{padding-left:20px}li{margin-bottom:6px}a{color:var(--p)}.aviso{border-left:4px solid var(--w);background:#fffbeb;padding:10px 14px;font-size:14px;border-radius:6px}
+.impreso{display:none;white-space:pre-wrap;font-family:inherit}
+@media print{.impreso{display:block}header p,button,form,textarea,.solo{display:none!important}header{background:#fff;color:#000;padding:0}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div><h1>Envío Claro</h1><p>Tus envíos, tus límites y tus opciones · Prototipo de prueba</p></div></header>
+<main>
+<p class="aviso">Herramienta para organizarte. No es asesoramiento fiscal, legal ni financiero y no mueve dinero. Lo que escribes se guarda solo en este navegador. No escribas nombres ni números de cuenta.</p>
+
+<p class="aviso" id="sinGuardar" role="alert" hidden>No se está guardando en este navegador: si cierras la pestaña, perderás los datos.</p>
+
+<section class="solo">
+  <h2>¿Cuánto puedo enviar?</h2>
+  <p class="nota">Según los límites que tú apuntes (pregúntaselos a cada banco) y los envíos que registres. Cuenta por día, mes y año naturales. La app no conoce tus límites reales.</p>
+  <div id="pBancos" aria-live="polite"></div>
+  <label>Comprobar un importe antes de enviar<input id="pProbar" inputmode="decimal" placeholder="Ej.: 40.000"></label>
+  <div id="pRespuesta" aria-live="polite"></div>
+</section>
+
+<section class="solo">
+  <h2>Registrar envío</h2>
+  <form id="pEnvio"><div class="g">
+    <label>Fecha<input name="fecha" type="date" required></label>
+    <label>Banco<select name="banco" required></select></label>
+    <label>Importe<input name="importe" inputmode="decimal" required></label>
+    <label>Estado<select name="estado"><option>Enviado</option><option>Previsto</option><option>Rechazado</option></select></label>
+    <label>Ruta<select name="ruta"></select></label>
+    <label>Nota (sin nombres ni cuentas)<input name="nota" maxlength="120"></label>
+  </div><button>Guardar en el historial</button></form>
+  <div id="pAviso" role="alert"></div>
+  <h3>Historial</h3>
+  <div id="pHistorial"></div>
+</section>
+
+<section class="solo">
+  <h2>Mis bancos y límites</h2>
+  <form id="pBanco"><div class="g">
+    <label>Banco o proveedor<input name="nombre" required maxlength="30"></label>
+    <label>Moneda<select name="moneda"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
+    <label>Límite por envío<input name="envio" inputmode="decimal" placeholder="Vacío si no lo sabes"></label>
+    <label>Límite por día<input name="dia" inputmode="decimal"></label>
+    <label>Límite por mes<input name="mes" inputmode="decimal"></label>
+    <label>Límite por año<input name="anio" inputmode="decimal"></label>
+  </div><button>Guardar banco</button></form>
+  <p class="nota">Si guardas un banco con el mismo nombre y moneda, se actualizan sus límites.</p>
+  <div id="pBancoAviso" role="alert"></div>
+  <h3>Copia de seguridad</h3>
+  <p class="nota">Los datos solo están en este navegador, sin cifrar. Si lo borras, se pierden. Copia el texto y guárdalo en un lugar seguro.</p>
+  <label>Texto de la copia<textarea id="pCopia" rows="3" placeholder="Para restaurar, pega aquí la copia"></textarea></label>
+  <div id="pBotones"></div>
+</section>
+
+<section class="solo">
+  <h2>Cómo usarlo</h2>
+  <ol>
+    <li><strong>Antes de llamar:</strong> crea el envío, revisa los documentos y copia el mensaje para el banco.</li>
+    <li><strong>Al hablar:</strong> apunta cada llamada y añade las cotizaciones que te den por escrito.</li>
+    <li><strong>Al terminar:</strong> copia el resumen para tu gestor y cuéntame si te ha ayudado.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Rutas, comisiones y leyes</h2>
+  <p class="nota">Elige la ruta y el importe. Usa tarifas publicadas, consultadas el 25/12/2026. No incluye el margen de cambio de los bancos y no cubre todas las entidades.</p>
+  <div class="g"><label>Ruta<select id="rRuta"></select></label><label>Importe (moneda de origen)<input id="rImporte" inputmode="decimal" value="20.000"></label></div>
+  <div id="rOut" aria-live="polite"></div>
+</section>
+
+<section class="solo">
+  <h2><span>1</span>Tu envío</h2>
+  <p class="nota">Crea uno por cada envío, o elige uno guardado.</p>
+  <form id="nuevo">
+    <div class="g">
+      <label>Referencia (sin nombres)<input name="ref" required maxlength="40" placeholder="Ej.: material enero"></label>
+      <label>Ruta<select name="ruta"></select></label>
+      <label>Importe (moneda de origen)<input name="cantidad" inputmode="decimal" required placeholder="Ej.: 20.000 o 20000,50"></label>
+      <label>Para qué es<select name="fin"></select></label>
+    </div>
+    <button>Crear envío</button>
+  </form>
+  <label id="selector">Envíos guardados<select id="activo"></select></label>
+</section>
+
+<div id="caso"></div>
+</main>
+<script>
+const REVISADO = "23/12/2026";
+const RUTAS = { "España → Ecuador":["EUR","USD"], "Ecuador → España":["USD","EUR"], "Reino Unido → Ecuador":["GBP","USD"], "Ecuador → Reino Unido":["USD","GBP"] };
+const COMUN = ["Documento de identidad vigente","Extractos que muestren el origen del dinero","Declaración de impuestos o justificante de ingresos"];
+const EXTRA = {
+  "Pago a proveedor":["Factura","Contrato o pedido","Datos de la empresa que cobra"],
+  "Dividendos":["Acta que aprueba el reparto","Prueba del impuesto de sociedades pagado","Registro de socios"],
+  "Devolución de préstamo":["Contrato de préstamo","Registro del préstamo","Prueba de la entrada original del dinero"],
+  "Inversión":["Contrato de inversión","Datos de la empresa que recibe la inversión"],
+  "Ahorros personales":["Nóminas, ventas u otra prueba de cómo se ahorró"]
+};
+const PREGUNTAS = ["¿Pueden enviar a este país, en esta moneda y por este importe?","¿Cuál es el límite por envío, por día y por mes? ¿Se puede ampliar y con qué documentos?","¿Qué documentos necesitan antes del envío, para que no se bloquee después?","¿Cuál es la comisión total, incluidos intermediarios y recepción?","¿Qué tipo de cambio aplican y cuánto llegará exactamente?","¿Cuánto tarda y qué puede retrasarlo?","¿Me lo pueden confirmar todo por escrito?"];
+
+const SRI = "https://www.sri.gob.ec/impuesto-a-la-salida-de-divisas-isd";
+const ISD = ["Ecuador cobra el impuesto a la salida de divisas (ISD): tarifa general 5%.",
+  "Hay una exención de hasta 3 salarios básicos (USD 1.446 es la cifra de 2026 y cambia en 2027). El SRI limita cada cuánto se aplica; consúltalo.",
+  "Hay exenciones con condiciones, por ejemplo ciertos dividendos a no residentes y el pago de ciertos créditos externos. Confírmalas con tu gestor."].map(t => [t, SRI, "SRI Ecuador"]);
+const EFECTIVO_ES = ["En España no se puede pagar en efectivo 1.000 € o más si una parte actúa como empresario o profesional (hay un límite distinto para particulares no residentes). Los pagos en entidades de crédito no tienen este límite.","https://sede.agenciatributaria.gob.es/Sede/colaborar-agencia-tributaria/denuncias/denuncia-pagos-efectivo.html","Agencia Tributaria"];
+const EFECTIVO_UK = ["Si llevas en efectivo £10.000 o más al entrar o salir de Gran Bretaña, tienes que declararlo. En Irlanda del Norte las reglas cambian.","https://www.gov.uk/bringing-cash-into-uk","GOV.UK"];
+const FCA = ["Antes de enviar desde el Reino Unido, comprueba que la empresa esté autorizada.","https://register.fca.org.uk/","Registro FCA"];
+const REGLAS = { "España → Ecuador":[EFECTIVO_ES], "Ecuador → España":[...ISD, EFECTIVO_ES], "Reino Unido → Ecuador":[FCA, EFECTIVO_UK], "Ecuador → Reino Unido":[...ISD, EFECTIVO_UK] };
+
+const $ = s => document.querySelector(s);
+function el(tag, props = {}, ...hijos) { const e = Object.assign(document.createElement(tag), props); e.append(...hijos.filter(h => h != null)); return e; }
+const num = n => n.toLocaleString("es-ES", { maximumFractionDigits: 2 });
+// Formato español: el punto separa miles y la coma, decimales.
+function importe(t) {
+  t = t.replace(/\s/g, "");
+  return /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/.test(t) ? Number(t.replace(/\./g, "").replace(",", ".")) : NaN;
+}
+let datos = { casos: [], activo: 0 };
+try { datos = JSON.parse(localStorage.getItem("envioclaro")) || datos; } catch {}
+function guardar() { try { localStorage.setItem("envioclaro", JSON.stringify(datos)); } catch { $("#sinGuardar").hidden = false; } }
+addEventListener("storage", () => location.reload());
+function cambiar() { guardar(); pintar(); }
+async function copiar(texto, boton) {
+  try { await navigator.clipboard.writeText(texto); boton.textContent = "Copiado ✓"; }
+  catch { const t = el("textarea", { value: texto, rows: 8 }); boton.after(t); t.select(); boton.textContent = "Selecciona y copia el texto"; }
+}
+const boton = (texto, accion, clase = "") => el("button", { type: "button", textContent: texto, className: clase, onclick: e => accion(e.target) });
+const seccion = (n, titulo, nota) => el("section", {}, el("h2", {}, el("span", { textContent: n }), titulo), el("p", { className: "nota", textContent: nota }));
+// Se supone que comisiones e impuesto se descuentan del importe; el resto se convierte al cambio ofrecido.
+const neto = (c, q) => c.cantidad - q.fija - c.cantidad * (q.pct + (c.impuesto || 0)) / 100;
+const llega = (c, q) => Math.max(0, neto(c, q)) * q.cambio;
+
+// Al servicio de cambio solo se le envían los dos códigos de moneda.
+async function referencia(c, aviso) {
+  const [de, a] = RUTAS[c.ruta];
+  aviso.textContent = "Consultando…";
+  try {
+    const r = await fetch(`https://api.frankfurter.dev/v1/latest?base=${de}&symbols=${a}`);
+    if (!r.ok) throw new Error();
+    const j = await r.json();
+    c.cambio = { valor: j.rates[a], fecha: j.date }; cambiar();
+  } catch { aviso.textContent = "No se pudo obtener el cambio. Revisa la conexión e inténtalo otra vez."; }
+}
+
+function documentos(c) {
+  const s = seccion(2, "Documentos", "Reúnelos antes de llamar o enviar. La lista es orientativa: tu banco puede pedir otros. Marca los que ya tienes; no se suben archivos.");
+  const hechos = c.docs.filter(d => d.ok).length, barra = el("div", { className: "barra" }, el("i"));
+  barra.firstChild.style.width = 100 * hechos / c.docs.length + "%";
+  s.append(el("strong", { textContent: `${hechos} de ${c.docs.length} listos` }), barra);
+  for (const d of c.docs) s.append(el("label", { className: "check" }, el("input", { type: "checkbox", id: "doc" + c.docs.indexOf(d), checked: d.ok, onchange: e => { d.ok = e.target.checked; cambiar(); $("#" + e.target.id).focus(); } }), d.n));
+  return s;
+}
+
+function llamada(c) {
+  const [de, a] = RUTAS[c.ruta];
+  const s = seccion(3, "Mensaje para el banco", "Pregúntalo todo de una vez y pide respuesta por escrito. Sirve también de guion para la llamada.");
+  const texto = `Hola. Quiero enviar ${num(c.cantidad)} ${de} (${c.ruta}, para recibir en ${a}). Motivo: ${c.fin.toLowerCase()}.\n\n${PREGUNTAS.map((p, i) => `${i + 1}. ${p}`).join("\n")}\n\nGracias.`;
+  s.append(el("pre", { className: "impreso", textContent: texto }), el("textarea", { value: texto, rows: 12, readOnly: true, ariaLabel: "Mensaje para el banco" }), boton("Copiar mensaje", b => copiar(texto, b)));
+  return s;
+}
+
+function comparar(c) {
+  const [de, a] = RUTAS[c.ruta], ref = c.cambio;
+  const s = seccion(4, "Compara cotizaciones", "Copia las cifras de cada cotización por escrito. Estimación: supone que comisiones e impuesto se descuentan del importe (si te los cobran aparte, pagarás eso además). El impuesto se aplica sobre todo el importe, sin restar exenciones.");
+  const aviso = el("p", { className: "nota", textContent: ref ? `Referencia: 1 ${de} = ${ref.valor} ${a} (${ref.fecha}). Es una tasa diaria de mercado, no una oferta.` : "Actualiza el cambio para ver cuánto te cuesta realmente cada opción." });
+  if (ref && Date.now() - new Date(ref.fecha) > 4 * 864e5) aviso.textContent += " ATENCIÓN: esta referencia es antigua, actualízala.";
+  s.append(aviso, boton("Actualizar cambio de referencia", () => referencia(c, aviso), "s"));
+  s.append(el("label", {}, "Impuesto de salida para este envío, % (igual para todas las cotizaciones)", el("input", { type: "number", min: "0", max: "100", step: "any", value: c.impuesto || 0, onchange: e => { c.impuesto = Number(e.target.value) || 0; cambiar(); } })));
+  c.borrador = c.borrador || {};
+  const campo = (name, texto, extra = {}) => el("label", {}, texto, el("input", { name, required: true, ...extra, value: c.borrador[name] ?? extra.defaultValue ?? "" }));
+  const n = { type: "number", min: "0", step: "any" };
+  const f = el("form", {}, el("div", { className: "g" },
+    campo("nombre", "Proveedor", { maxLength: 30 }), campo("fija", `Comisión fija (${de})`, { ...n, defaultValue: "0" }),
+    campo("pct", "Comisión %", { ...n, defaultValue: "0" }), campo("cambio", `Cambio ofrecido: 1 ${de} en ${a}`, { ...n, min: "0.000001" }), campo("dias", "Días que tarda", n)), el("button", { textContent: "Añadir cotización" }));
+  f.oninput = () => { c.borrador = Object.fromEntries(new FormData(f)); guardar(); };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const q = Object.fromEntries(new FormData(f));
+    for (const k of ["fija","pct","cambio","dias"]) q[k] = Number(q[k]);
+    if (neto(c, q) <= 0) return alert("Las comisiones e impuestos superan el importe. Revisa las cifras.");
+    if (c.cambio && Math.abs(q.cambio / c.cambio.valor - 1) > 0.05 && !confirm("El cambio ofrecido difiere más de un 5% de la referencia. ¿Puede estar al revés? Pulsa Aceptar para añadirlo igualmente.")) return;
+    c.cotizaciones.push(q); c.borrador = {}; cambiar();
+  };
+  s.append(f);
+  if (!c.cotizaciones.length) return s;
+  const t = el("table", {}, el("tr", {}, ...["Proveedor", `Llega (${a})`, "Coste estimado vs. mercado", "Días", ""].map(h => el("th", { textContent: h }))));
+  [...c.cotizaciones].sort((x, y) => llega(c, y) - llega(c, x)).forEach((q, i) => {
+    const primera = i === 0 && c.cotizaciones.length > 1;
+    t.append(el("tr", { className: primera ? "mejor" : "" },
+      el("td", { textContent: q.nombre + (primera ? " · llega más" : "") }),
+      el("td", { textContent: num(llega(c, q)) }),
+      el("td", { textContent: ref ? `${num(c.cantidad * ref.valor - llega(c, q))} ${a}` : "—" }),
+      el("td", { textContent: q.dias }),
+      el("td", {}, boton("Quitar", () => { c.cotizaciones.splice(c.cotizaciones.indexOf(q), 1); cambiar(); }, "s"))));
+  });
+  s.append(el("div", { className: "tabla" }, t));
+  return s;
+}
+
+function reglas(c) {
+  const s = seccion(6, "Reglas que conviene saber en esta ruta", `Revisado el ${REVISADO}. No se actualiza solo y no es la lista completa de normas.`);
+  s.append(el("ul", {}, ...REGLAS[c.ruta].map(([t, url, fuente]) => el("li", {}, t + " ", el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: `[${fuente}]` })))));
+  return s;
+}
+
+function llamadas(c) {
+  c.llamadas = c.llamadas || [];
+  const s = seccion(5, "Tus llamadas", "Apunta qué entidad, cuánto tardaste y qué te dijeron, para no repetir preguntas. Sin nombres de personas ni números de cuenta.");
+  const f = el("form", {}, el("div", { className: "g" },
+    el("label", {}, "Entidad", el("input", { name: "quien", required: true, maxLength: 40 })),
+    el("label", {}, "Minutos", el("input", { name: "min", type: "number", min: "1", step: "1", required: true })),
+    el("label", {}, "Qué te dijeron", el("input", { name: "nota", maxLength: 300 }))), el("button", { textContent: "Apuntar llamada" }));
+  f.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(f)); c.llamadas.push({ ...d, min: Number(d.min), fecha: new Date().toLocaleDateString("es-ES") }); cambiar(); };
+  s.append(f);
+  if (c.llamadas.length) s.append(
+    el("p", {}, el("strong", { textContent: `Total: ${c.llamadas.reduce((t, l) => t + l.min, 0)} minutos en ${c.llamadas.length} llamada(s)` })),
+    el("ul", {}, ...c.llamadas.map((l, i) => el("li", {}, `${l.fecha} · ${l.quien} · ${l.min} min${l.nota ? " · " + l.nota : ""} `, boton("Quitar", () => { c.llamadas.splice(i, 1); cambiar(); }, "s")))));
+  return s;
+}
+
+function resumen(c) {
+  const [de, a] = RUTAS[c.ruta];
+  const s = seccion(7, "Resumen para tu gestor o contador", "Incluye el importe y tus notas. Revísalo antes de enviarlo.");
+  const faltan = c.docs.filter(d => !d.ok).map(d => "- " + d.n);
+  const cot = [...c.cotizaciones].sort((x, y) => llega(c, y) - llega(c, x)).map(q => `- ${q.nombre}: llegan ${num(llega(c, q))} ${a}, ${q.dias} día(s)`);
+  const tel = (c.llamadas || []).map(l => `- ${l.fecha} ${l.quien} (${l.min} min): ${l.nota || "-"}`);
+  const texto = [`Envío: ${c.ref}`, `Ruta: ${c.ruta}`, `Importe: ${num(c.cantidad)} ${de}`, `Motivo: ${c.fin}`, "", "Documentos pendientes:", ...(faltan.length ? faltan : ["- ninguno"]), "", `Cotizaciones (estimación, con ${c.impuesto || 0}% de impuesto de salida):`, ...(cot.length ? cot : ["- ninguna todavía"]), "", "Llamadas:", ...(tel.length ? tel : ["- ninguna"]), "", "¿Qué impuestos, exenciones y declaraciones aplican a este envío?"].join("\n");
+  s.append(el("textarea", { value: texto, rows: 14, readOnly: true, ariaLabel: "Resumen" }), boton("Copiar resumen", b => copiar(texto, b)));
+  return s;
+}
+
+function opinion(c) {
+  const s = seccion(8, "¿Te ha ayudado?", "Responde y copia el resumen para enviarlo tú. No incluye importes.");
+  s.className = "solo";
+  const q = [["ahorro","Minutos que te ha ahorrado (aprox.)"],["util","Lo más útil"],["falta","Lo que falta o estorba"],["pago","¿Pagarías £20 al mes? ¿Con qué condición?"]];
+  const g = el("div", { className: "g" }, ...q.map(([k, texto]) => el("label", {}, texto, el("input", { value: c.opinion[k] || "", maxLength: 200, oninput: e => { c.opinion[k] = e.target.value; guardar(); } }))));
+  s.append(g, boton("Copiar mi opinión", b => copiar(`Prueba de Envío Claro (${c.ruta})\n` + q.map(([k, t]) => `${t}: ${c.opinion[k] || "-"}`).join("\n"), b)));
+  return s;
+}
+
+function pintar() {
+  const sel = $("#activo");
+  sel.replaceChildren(...datos.casos.map((c, i) => new Option(`${c.ref} · ${c.ruta}`, i)));
+  $("#selector").hidden = !datos.casos.length;
+  const c = datos.casos[datos.activo];
+  if (!c) return $("#caso").replaceChildren();
+  sel.value = datos.activo;
+  $("#caso").replaceChildren(el("h2", { className: "impreso", textContent: `${c.ref} · ${c.ruta} · ${num(c.cantidad)} ${RUTAS[c.ruta][0]} · ${c.fin}` }), documentos(c), llamada(c), comparar(c), llamadas(c), reglas(c), resumen(c), opinion(c),
+    boton("Imprimir o guardar PDF", () => print()),
+    boton("Borrar este envío", () => { if (confirm("¿Borrar este envío?")) { datos.casos.splice(datos.activo, 1); datos.activo = 0; cambiar(); } }, "s"));
+}
+
+const PE = ["https://www.pichincha.com/sites/default/files/documents/2026-11/tarifario-web-diciembre-2026.pdf","Tarifario Pichincha Ecuador, diciembre 2026"];
+const PES = ["https://cms.bancopichincha.es/uploads/2026/07/LIBRO-DE-TARIFAS-BANCO-PICHINCHA-ESPANA-2026.pdf","Libro de tarifas Pichincha España, en vigor desde 2025"];
+const AW = ["https://www.airwallex.com/uk/pricing","Precios Airwallex UK"];
+const envioEC = m => m <= 1000 ? 56.97 : m <= 5000 ? 76.31 : m <= 10000 ? 97.96 : 115;
+const RECIBIR_EC = "Si recibes en Pichincha Ecuador, cobra además USD 10,27.";
+function rutas() {
+  const r = $("#rRuta").value, m = importe($("#rImporte").value), out = $("#rOut"), [de] = RUTAS[r];
+  if (!(m >= 1)) return out.replaceChildren(el("p", { className: "aviso", textContent: "Escribe el importe así: 20000 o 20.000" }));
+  const isd = r.startsWith("Ecuador");
+  let opciones;
+  if (r === "Ecuador → España") opciones = [
+    ["Pichincha Ecuador → cualquier banco en España", `${num(envioEC(m))} USD + lo que cobre el banco que recibe`, "Pregunta al banco de España cuánto cobra por recibir. Compensa si es menos de lo que cobra la otra opción.", [PE]],
+    ["Pichincha Ecuador → Pichincha España (en oficina)", `Envío 0 USD; recepción hasta ${num(m * 0.03)} USD (3%)`, "El tarifario de Ecuador muestra 0 USD en oficina para bancos del grupo; confirma las condiciones. España fija un máximo del 3% al recibir de fuera del EEE.", [PE, PES]]];
+  else if (r === "Ecuador → Reino Unido") opciones = [
+    ["Pichincha Ecuador → banco del Reino Unido", `${num(envioEC(m))} USD + lo que cobre el banco que recibe`, "Pide al banco del Reino Unido su comisión por recibir.", [PE]]];
+  else if (r === "España → Ecuador") opciones = [
+    ["Pichincha España (transferencia al exterior)", `${num(m * 0.007)} EUR (0,70%) + gastos SWIFT`, `Tarifa máxima publicada para envíos automatizados. ${RECIBIR_EC}`, [PES, PE]]];
+  else opciones = [
+    ["Airwallex (cuenta de empresa)", `${num(10 + m * 0.005)}–${num(20 + m * 0.005)} GBP (10–20 GBP + 0,5% de cambio)`, `Requiere que acepten a tu empresa. El plan puede tener cuota mensual. ${RECIBIR_EC}`, [AW, PE]]];
+  const enlace = ([url, texto]) => el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: `[${texto}]` });
+  out.replaceChildren(...[
+    el("h3", { textContent: "Comisiones publicadas" }),
+    el("div", { className: "tabla" }, el("table", {}, el("tr", {}, ...["Opción","Coste estimado","A tener en cuenta"].map(h => el("th", { textContent: h }))),
+      ...opciones.map(([n, c, nota, fuentes]) => el("tr", {}, el("td", { textContent: n }), el("td", { textContent: c }), el("td", {}, nota + " ", ...fuentes.flatMap(x => [enlace(x), " "])))))),
+    isd ? el("p", { className: "aviso", textContent: `Impuesto aparte: ISD 5% = ${num(m * 0.05)} USD si no aplica ninguna exención. Suele pesar más que la comisión del banco: revisa las exenciones con tu gestor antes de enviar.` }) : null,
+    el("h3", { textContent: "Leyes y reglas" }),
+    el("ul", {}, ...REGLAS[r].map(([t, url, fuente]) => el("li", {}, t + " ", enlace([url, fuente]))))].filter(Boolean));
+}
+$("#rRuta").append(...Object.keys(RUTAS).map(r => new Option(r)));
+$("#rRuta").value = "Ecuador → España";
+$("#rRuta").onchange = $("#rImporte").oninput = rutas;
+rutas();
+
+datos.bancos = datos.bancos || []; datos.envios = datos.envios || [];
+const hoy = () => new Date().toLocaleDateString("sv-SE");
+const PERIODOS = [["dia","Hoy",10],["mes","Este mes",7],["anio","Este año",4]];
+const usado = (b, n) => datos.envios.filter(e => e.banco === b.id && e.estado === "Enviado" && e.fecha.slice(0, n) === hoy().slice(0, n)).reduce((t, e) => t + e.importe, 0);
+// Lo que aún cabe es el menor margen entre los límites que se conocen.
+function margen(b) {
+  const lista = PERIODOS.filter(([k]) => b[k]).map(([k, texto, n]) => ({ k, texto, lim: b[k], uso: usado(b, n) }));
+  if (b.envio) lista.push({ k: "envio", texto: "Por envío", lim: b.envio, uso: 0 });
+  if (!lista.length) return null;
+  const peor = lista.reduce((x, y) => (y.lim - y.uso < x.lim - x.uso ? y : x));
+  return { lista, peor, libre: Math.max(0, peor.lim - peor.uso), ratio: Math.max(0, ...lista.map(l => l.uso / l.lim)) };
+}
+const cuando = k => ({ dia: "mañana", mes: "el día 1 del mes que viene", anio: "el 1 de enero", envio: "no cambia esperando: pide al banco que lo amplíe" })[k];
+const vinculo = (t, url) => el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: t });
+function alternativas(b) {
+  const m = margen(b);
+  const texto = `Hola. He llegado (o voy a llegar) a mi límite de transferencias al exterior. Moneda: ${b.moneda}. ¿Pueden ampliarlo? ¿Qué documentos necesitan, cuánto tardan y cuál sería el nuevo límite por envío, día, mes y año? Gracias.`;
+  return el("div", { className: "aviso" }, el("strong", { textContent: "Opciones legales" }), el("ul", {},
+    el("li", { textContent: m ? `Esperar: el límite que te frena se libera ${cuando(m.peor.k)}.` : "Pregunta al banco cuál es tu límite." }),
+    el("li", {}, "Pedir una ampliación con los documentos del origen del dinero. ", boton("Copiar solicitud", x => copiar(texto, x), "s")),
+    el("li", { textContent: "Usar otro banco tuyo con margen (míralo arriba) u otro proveedor autorizado." }),
+    el("li", {}, "Pichincha Ecuador publica USD 25.000 por operación y día en la app (parece ser para personas); en agencia no publica máximo. ", vinculo("[Fuente]", "https://www.pichincha.com/transferencias-internacionales")),
+    el("li", {}, "Barclays Business (Reino Unido) publica £100.000 por pago y £250.000 al día online; confirma que envía a tu destino. ", vinculo("[Fuente]", "https://www.barclays.co.uk/business-banking/business-abroad/international-payments/sending-international-payments/")),
+    el("li", {}, "Wise incluye Ecuador en sus envíos en USD; confirma que acepta a tu empresa. ", vinculo("[Fuente]", "https://wise.com/help/articles/2932150/guide-to-usd-transfers"))),
+    el("p", { textContent: "No dividas un envío para evitar controles o declaraciones: es ilegal." }));
+}
+function panel() {
+  const cont = $("#pBancos");
+  cont.replaceChildren(...(datos.bancos.length ? datos.bancos.map(b => {
+    const m = margen(b);
+    if (!m) return el("p", { className: "aviso", textContent: `${b.nombre} (${b.moneda}): límite desconocido. Pregúntalo al banco.` });
+    const estado = m.libre <= 0 ? "🔴 Límite alcanzado" : m.ratio >= 0.8 ? "🟠 Cerca del límite" : "🟢 Con margen";
+    const caja = el("div", { className: "banco" }, el("strong", { textContent: `${estado} · ${b.nombre}` }),
+      el("p", { className: "grande", textContent: `Hoy puedes enviar hasta ${num(m.libre)} ${b.moneda}` }),
+      el("p", { className: "nota", textContent: `Lo marca el límite: ${m.peor.texto.toLowerCase()}.` }),
+      ...m.lista.filter(l => l.k !== "envio").map(l => { const barra = el("div", { className: "barra" }, el("i")); barra.firstChild.style.width = Math.min(100, 100 * l.uso / l.lim) + "%"; return el("div", {}, `${l.texto}: ${num(l.uso)} de ${num(l.lim)} ${b.moneda}`, barra); }));
+    if (m.libre <= 0 || m.ratio >= 0.8) caja.append(alternativas(b));
+    return caja;
+  }) : [el("p", { className: "aviso", textContent: "Todavía no hay bancos. Añade uno abajo, en «Mis bancos y límites»." })]));
+
+  const sel = $("#pEnvio").banco, antes = sel.value;
+  sel.replaceChildren(...datos.bancos.map(b => new Option(`${b.nombre} (${b.moneda})`, b.id)));
+  if (antes) sel.value = antes;
+
+  const usd30 = datos.envios.filter(e => e.estado === "Enviado" && datos.bancos.find(b => b.id === e.banco)?.moneda === "USD" && Date.now() - new Date(e.fecha) < 30 * 864e5).reduce((t, e) => t + e.importe, 0);
+  if (usd30 >= 10000) cont.append(el("p", { className: "aviso", textContent: `Llevas ${num(usd30)} USD en 30 días. En Ecuador las entidades reportan a la UAFE desde USD 10.000, sumando 30 días. Es un control normal: ten listos los documentos del origen.` }));
+
+  const filas = [...datos.envios].sort((x, y) => y.fecha.localeCompare(x.fecha)).map(e => {
+    const b = datos.bancos.find(b => b.id === e.banco);
+    return el("tr", {}, ...[e.fecha.split("-").reverse().join("/"), b ? b.nombre : "—", `${num(e.importe)} ${b ? b.moneda : ""}`, e.estado, e.ruta, e.nota].map(t => el("td", { textContent: t })),
+      el("td", {}, boton("Quitar", x => { if (!x.dataset.seguro) { x.dataset.seguro = "1"; x.textContent = "¿Seguro?"; return; } datos.envios.splice(datos.envios.indexOf(e), 1); guardar(); panel(); }, "s")));
+  });
+  $("#pHistorial").replaceChildren(filas.length ? el("div", { className: "tabla" }, el("table", {}, el("tr", {}, ...["Fecha","Banco","Importe","Estado","Ruta","Nota",""].map(t => el("th", { textContent: t }))), ...filas)) : el("p", { className: "nota", textContent: "Sin envíos registrados." }));
+  probar();
+}
+function probar() {
+  const t = $("#pProbar").value, v = importe(t), out = $("#pRespuesta");
+  if (!t) return out.replaceChildren();
+  if (!(v > 0)) return out.replaceChildren(el("p", { className: "aviso", textContent: "Escribe el importe así: 20000 o 20.000" }));
+  out.replaceChildren(...datos.bancos.map(b => {
+    const m = margen(b);
+    const texto = !m ? "no sé: límite desconocido" : v <= m.libre ? "sí, cabe en los límites apuntados" : `no: caben ${num(m.libre)} (${m.peor.texto.toLowerCase()})`;
+    const caja = el("div", {}, el("p", { textContent: `${b.nombre}: ${num(v)} ${b.moneda} → ${texto}` }));
+    if (m && v > m.libre) caja.append(alternativas(b));
+    return caja;
+  }));
+}
+$("#pProbar").oninput = probar;
+$("#pEnvio").ruta.append(...Object.keys(RUTAS).map(r => new Option(r)));
+$("#pEnvio").fecha.value = hoy();
+const nota = (donde, texto) => $(donde).replaceChildren(...(texto ? [el("p", { className: "aviso", textContent: texto })] : []));
+$("#pEnvio").onsubmit = ev => {
+  ev.preventDefault();
+  const d = Object.fromEntries(new FormData(ev.target)), v = importe(d.importe), b = datos.bancos.find(b => b.id === Number(d.banco));
+  if (!b) return nota("#pAviso", "Primero añade el banco.");
+  if (!(v > 0)) return nota("#pAviso", "Escribe el importe así: 20000 o 20.000");
+  const m = margen(b), pasa = d.estado !== "Rechazado" && d.fecha === hoy() && m && v > m.libre;
+  datos.envios.push({ ...d, banco: b.id, importe: v }); guardar();
+  ev.target.importe.value = ev.target.nota.value = "";
+  nota("#pAviso", pasa ? "Guardado. Ojo: este importe supera el margen que habías apuntado. Revisa el límite con el banco." : "Guardado en el historial.");
+  panel();
+};
+$("#pBanco").onsubmit = ev => {
+  ev.preventDefault();
+  const d = Object.fromEntries(new FormData(ev.target)), b = { nombre: d.nombre.trim(), moneda: d.moneda };
+  for (const k of ["envio","dia","mes","anio"]) {
+    b[k] = d[k].trim() ? importe(d[k]) : null;
+    if (b[k] !== null && !(b[k] > 0)) return nota("#pBancoAviso", "Escribe los límites así: 20000 o 20.000, o deja el campo vacío.");
+  }
+  const viejo = datos.bancos.find(x => x.nombre.toLowerCase() === b.nombre.toLowerCase() && x.moneda === b.moneda);
+  if (viejo) Object.assign(viejo, b); else datos.bancos.push({ id: Date.now(), ...b });
+  guardar(); ev.target.reset(); nota("#pBancoAviso", "Banco guardado."); panel();
+};
+$("#pBotones").append(
+  boton("Copiar copia de seguridad", x => { $("#pCopia").value = JSON.stringify(datos); copiar($("#pCopia").value, x); }),
+  boton("Restaurar desde el texto", x => {
+    let d; try { d = JSON.parse($("#pCopia").value); } catch {}
+    const bien = d && Array.isArray(d.casos) && Array.isArray(d.bancos) && Array.isArray(d.envios) && d.envios.every(e => typeof e.fecha === "string" && Number.isFinite(e.importe));
+    if (!bien) return nota("#pBancoAviso", "Ese texto no es una copia válida.");
+    if (!x.dataset.seguro) { x.dataset.seguro = "1"; x.textContent = "Pulsa otra vez: sustituye todo"; return; }
+    datos = d; guardar(); location.reload();
+  }, "s"),
+  boton("Borrar todos mis datos", x => {
+    if (!x.dataset.seguro) { x.dataset.seguro = "1"; x.textContent = "Pulsa otra vez para borrar todo"; return; }
+    datos = { casos: [], activo: 0, bancos: [], envios: [] }; guardar(); location.reload();
+  }, "s"));
+panel();
+
+const f = $("#nuevo");
+f.ruta.append(...Object.keys(RUTAS).map(r => new Option(r)));
+f.fin.append(...Object.keys(EXTRA).map(r => new Option(r)));
+f.onsubmit = e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(f));
+  const cantidad = importe(d.cantidad);
+  if (!(cantidad >= 1)) { f.cantidad.setCustomValidity("Escribe el importe así: 20000, 20.000 o 20000,50"); f.reportValidity(); return; }
+  datos.casos.unshift({ ...d, cantidad, impuesto: 0, docs: [...COMUN, ...EXTRA[d.fin]].map(n => ({ n, ok: false })), cotizaciones: [], cambio: null, opinion: {} });
+  datos.activo = 0; f.reset(); cambiar();
+};
+f.cantidad.oninput = () => f.cantidad.setCustomValidity("");
+$("#activo").onchange = e => { datos.activo = Number(e.target.value); cambiar(); };
+pintar();
+</script>
+</body>
+</html>
